@@ -116,39 +116,27 @@ jobs:
         path: mixxx-vcpkg
 
       # The job container writes to the runner's root disk and cannot see the
-      # ephemeral mount, and a full 2.7 debug+release build does not fit in the
-      # root disk. The runner root is mounted at /host, so drop the tool caches
-      # a container build does not use (the same paths the old ubuntu-22.04
-      # buildenv job freed on the host directly).
+      # ephemeral mount. The x64 runner image carries about 15G more preinstalled
+      # toolchains than the arm64 image, and the full 2.7 debug+release build
+      # needs that space; arm64-linux and arm64-android fit without it. The
+      # runner root is mounted at /host, so drop only the large host toolchains
+      # a Rocky 8 container build never executes. Small caches are not worth the
+      # maintenance. Paths are from the ubuntu-24.04 runner image README;
+      # missing paths are ignored.
     - name: "[Rocky8] Free space on the runner disk"
       if: matrix.container != null
       shell: bash
       run: |
-          rm -rf /host/home/packer                 # Free up 677M
-          rm -rf /host/opt/az                      # Free up 649M
-          rm -rf /host/opt/google                  # Free up 378M
-          rm -rf /host/opt/hostedtoolcache/CodeQL  # Free up 1.6G
-          rm -rf /host/opt/hostedtoolcache/go      # Free up 808M
-          rm -rf /host/opt/hostedtoolcache/node    # Free up 532M
-          rm -rf /host/opt/hostedtoolcache/PyPy    # Free up 520M
-          rm -rf /host/opt/hostedtoolcache/Python  # Free up 1.5G
-          rm -rf /host/opt/microsoft               # Free up 781M
-          rm -rf /host/opt/pipx                    # Free up 499M
-          rm -rf /host/usr/lib/google-cloud-sdk    # Free up 957M
-          rm -rf /host/usr/local/julia*            # Free up ~1G
-          rm -rf /host/usr/local/share/powershell  # Free up 1.3G
-          rm -rf /host/usr/share/dotnet            # Free up 3.4G
-          rm -rf /host/usr/share/swift             # Free up 3.2G
-          rm -rf /host/usr/local/share/vcpkg       # duplicate vcpkg checkout
-          rm -rf /host/opt/ghc                     # Free up ~2G (Haskell)
-          rm -rf /host/usr/local/graalvm           # Free up ~1G
-          rm -rf /host/usr/local/lib/node_modules  # Free up ~500M
-          rm -rf /host/usr/share/postgresql        # Free up ~1G
-          rm -rf /host/usr/share/mysql             # Free up ~800M
-          rm -rf /host/usr/local/lib/php           # Free up ~600M
-          rm -rf /host/opt/hostedtoolcache/Ruby    # Free up ~300M
-          rm -rf /host/opt/hostedtoolcache/Rust    # Free up ~700M
-          df -h /
+          rm -rf /host/opt/hostedtoolcache          # tool caches (~6G)
+          rm -rf /host/usr/local/lib/android       # host Android SDK/NDK (~10G)
+          rm -rf /host/usr/lib/jvm                 # host JDKs (~4G)
+          rm -rf /host/usr/share/dotnet            # .NET SDKs (~3.4G)
+          rm -rf /host/usr/share/swift             # Swift (~3.2G)
+          rm -rf /host/opt/ghc                     # GHC (~2G)
+          rm -rf /host/usr/local/share/powershell  # PowerShell (~1.3G)
+          rm -rf /host/usr/local/julia*            # Julia (~1G)
+          rm -rf /host/usr/local/graalvm           # GraalVM (~1G)
+          df -h /host
 
       # The Linux buildenvs used to be built on the ubuntu-22.04 runner
       # images, which GitHub retires in spring 2027. Build them in the same
