@@ -65,6 +65,21 @@ jobs:
                 - "/:/host"
             check_disk_space: df -h
             vcpkg_max_concurrency: 2
+          # Only for the toolset question on the PR, not for the minimum: does
+          # the toolset Joerg asks for build the same manifest at all?
+          - os: ubuntu-24.04
+            deps_name: x64-linux-gcc15
+            gcc_toolset: 15
+            vcpkg_path: /home/runner/mixxx-vcpkg
+            vcpkg_bootstrap: ./bootstrap-vcpkg.sh
+            vcpkg_triplet: x64-linux
+            vcpkg_host_triplet: x64-linux
+            container:
+              image: rockylinux:8
+              volumes:
+                - "/:/host"
+            check_disk_space: df -h
+            vcpkg_max_concurrency: 2
     env:
       VCPKG_DEFAULT_TRIPLET: ${{ matrix.vcpkg_triplet }}
       VCPKG_DEFAULT_HOST_TRIPLET: ${{ matrix.vcpkg_host_triplet }}
@@ -122,7 +137,12 @@ jobs:
           # INPUT_pulseaudio, as in 2.6), mesa-libgbm-devel (the 2.7 Ubuntu
           # list installs libgbm-dev) and binutils (readelf for the floor
           # audit; the base image ships it too).
-          dnf install -y gcc-toolset-${{ matrix.gcc_toolset }} libatomic cmake ninja-build git curl unzip tar perl \
+          # gcc-toolset-<N>-binutils is explicit: the drivers before
+          # gcc-toolset-12 invoke a bare "as" resolved through PATH, and with
+          # the system binutils 2.30 that fails on --gdwarf-4 regardless of
+          # the compiler. See COMPILER_PATH below.
+          dnf install -y gcc-toolset-${{ matrix.gcc_toolset }} gcc-toolset-${{ matrix.gcc_toolset }}-binutils \
+            libatomic cmake ninja-build git curl unzip tar perl \
             rsync openssh-clients mono-complete binutils \
             perl-IPC-Cmd perl-Data-Dumper perl-Text-Template perl-Time-HiRes perl-Test-Harness \
             autoconf autoconf-archive autoconf2.7x automake bison flex nasm pkgconfig \
@@ -150,6 +170,13 @@ jobs:
           source /opt/rh/gcc-toolset-${{ matrix.gcc_toolset }}/enable
           echo "PATH=${PATH}" >> "${GITHUB_ENV}"
           echo "LD_LIBRARY_PATH=${LD_LIBRARY_PATH}" >> "${GITHUB_ENV}"
+          # gcc-toolset-12 and later ship drivers that call their own as/ld by
+          # absolute path; gcc-toolset-10 and -11 call a bare "as", so without
+          # this the build picks up the system binutils 2.30 and dies on
+          # --gdwarf-4 in the first meson port. Pin the toolset binutils for
+          # every toolset so the probe measures the compiler and nothing else.
+          echo "COMPILER_PATH=/opt/rh/gcc-toolset-${{ matrix.gcc_toolset }}/root/usr/bin" >> "${GITHUB_ENV}"
+          export COMPILER_PATH="/opt/rh/gcc-toolset-${{ matrix.gcc_toolset }}/root/usr/bin"
           # vcpkg's compiler probe re-roots the PATH entries through the
           # installed prefix, then falls back to /usr/bin/cc, which on this
           # image is the system GCC 8; the image ships no /usr/bin/c++, so C++
@@ -159,6 +186,13 @@ jobs:
           # atomics). Cross builds (android) get their compiler from the NDK
           # toolchain and are unaffected.
           ln -sfn "$(command -v gcc)" /usr/bin/cc
+          # Fail here, not three steps later in some port, if the toolchain is
+          # not usable.
+          printf 'int main(void){return 0;}\n' > /tmp/toolchain-check.c
+          /usr/bin/cc -g -o /tmp/toolchain-check.exe /tmp/toolchain-check.c
+          echo "toolchain: $(/usr/bin/cc --version | head -1)"
+          echo "assembler: $(/usr/bin/cc -print-prog-name=as)"
+          echo "linker: $(/usr/bin/cc -print-prog-name=ld)"
           # The container has no /home/runner directory; the vcpkg_path
           # used by the later steps lives there.
           mkdir -p /home/runner
