@@ -14,55 +14,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # ------------------------------------------------------------------
+        # PROBE BRANCH ONLY (test/gcc-toolset-min). Not for merging.
+        #
+        # Same workflow as pr/2.7-rocky8-buildenv, with the matrix reduced to
+        # the x64-linux container job and gcc-toolset made a matrix dimension,
+        # so the lowest toolset that still builds every 2.7 port can be
+        # measured. gcc-toolset-12 is the control: it is known green on the
+        # PR, so if the control fails here the probe setup is at fault, not
+        # the compiler. The other platform entries are removed to keep the run
+        # short; they say nothing about the Linux toolset.
+        # ------------------------------------------------------------------
         include:
-          - os: windows-2022
-            deps_name: x64-windows
-            vcpkg_path: C:\mixxx-vcpkg
-            vcpkg_bootstrap: .\bootstrap-vcpkg.bat
-            vcpkg_triplet: x64-windows
-            vcpkg_host_triplet: x64-windows
-            check_disk_space: Get-PSDrive
-          - os: windows-11-arm
-            deps_name: arm64-windows
-            vcpkg_path: C:\mixxx-vcpkg
-            vcpkg_bootstrap: .\bootstrap-vcpkg.bat
-            vcpkg_triplet: arm64-windows
-            vcpkg_host_triplet: arm64-windows
-            check_disk_space: Get-PSDrive
-          - os: macos-15-intel
-            deps_name: x64-osx
-            vcpkg_path: /Users/runner/mixxx-vcpkg
-            vcpkg_bootstrap: ./bootstrap-vcpkg.sh
-            vcpkg_triplet: x64-osx-min1100
-            vcpkg_host_triplet: x64-osx-min1100
-            developer_dir: /Applications/Xcode_16.4.app/Contents/Developer
-            check_disk_space: df -h
-          - os: macos-15-intel
-            deps_name: arm64-osx-cross
-            vcpkg_path: /Users/runner/mixxx-vcpkg
-            vcpkg_bootstrap: ./bootstrap-vcpkg.sh
-            vcpkg_triplet: arm64-osx-min1100
-            vcpkg_host_triplet: x64-osx-min1100-release
-            developer_dir: /Applications/Xcode_16.4.app/Contents/Developer
-            check_disk_space: df -h
-          - os: macos-15
-            deps_name: arm64-osx
-            vcpkg_path: /Users/runner/mixxx-vcpkg
-            vcpkg_bootstrap: ./bootstrap-vcpkg.sh
-            vcpkg_triplet: arm64-osx-min1100
-            vcpkg_host_triplet: arm64-osx-min1100
-            developer_dir: /Applications/Xcode_16.4.app/Contents/Developer
-            brew_extra: libtool
-            check_disk_space: df -h
-          # The Linux buildenvs are built inside a Rocky 8 container on the
-          # current runners, same as the 2.6 buildenv and AppImage jobs. This
-          # keeps the buildenv (and the host tools shipped in it) on the
-          # glibc 2.28 / gcc-toolset floor instead of a runner image that is
-          # already deprecated, and it shares that floor with the android
-          # buildenv whose host tools come from the same x64-linux-release
-          # binary cache.
           - os: ubuntu-24.04
-            deps_name: x64-linux
+            deps_name: x64-linux-gcc12
+            gcc_toolset: 12
             vcpkg_path: /home/runner/mixxx-vcpkg
             vcpkg_bootstrap: ./bootstrap-vcpkg.sh
             vcpkg_triplet: x64-linux
@@ -73,12 +39,13 @@ jobs:
                 - "/:/host"
             check_disk_space: df -h
             vcpkg_max_concurrency: 2
-          - os: ubuntu-24.04-arm
-            deps_name: arm64-linux
+          - os: ubuntu-24.04
+            deps_name: x64-linux-gcc11
+            gcc_toolset: 11
             vcpkg_path: /home/runner/mixxx-vcpkg
             vcpkg_bootstrap: ./bootstrap-vcpkg.sh
-            vcpkg_triplet: arm64-linux
-            vcpkg_host_triplet: arm64-linux
+            vcpkg_triplet: x64-linux
+            vcpkg_host_triplet: x64-linux
             container:
               image: rockylinux:8
               volumes:
@@ -86,14 +53,12 @@ jobs:
             check_disk_space: df -h
             vcpkg_max_concurrency: 2
           - os: ubuntu-24.04
-            deps_name: arm64-android
+            deps_name: x64-linux-gcc10
+            gcc_toolset: 10
             vcpkg_path: /home/runner/mixxx-vcpkg
             vcpkg_bootstrap: ./bootstrap-vcpkg.sh
-            vcpkg_triplet: arm64-android
-            vcpkg_host_triplet: x64-linux-release
-            android_api: 36
-            android_version: 36.0.0
-            android_ndk: 28.0.13004108
+            vcpkg_triplet: x64-linux
+            vcpkg_host_triplet: x64-linux
             container:
               image: rockylinux:8
               volumes:
@@ -157,7 +122,7 @@ jobs:
           # INPUT_pulseaudio, as in 2.6), mesa-libgbm-devel (the 2.7 Ubuntu
           # list installs libgbm-dev) and binutils (readelf for the floor
           # audit; the base image ships it too).
-          dnf install -y gcc-toolset-12 libatomic cmake ninja-build git curl unzip tar perl \
+          dnf install -y gcc-toolset-${{ matrix.gcc_toolset }} libatomic cmake ninja-build git curl unzip tar perl \
             rsync openssh-clients mono-complete binutils \
             perl-IPC-Cmd perl-Data-Dumper perl-Text-Template perl-Time-HiRes perl-Test-Harness \
             autoconf autoconf-archive autoconf2.7x automake bison flex nasm pkgconfig \
@@ -182,7 +147,7 @@ jobs:
           # RHEL 8's default python3 (3.6) is too old for meson; the upstream
           # vcpkg-tool-meson requires Python >= 3.10, so use python3.11.
           alternatives --set python3 /usr/bin/python3.11
-          source /opt/rh/gcc-toolset-12/enable
+          source /opt/rh/gcc-toolset-${{ matrix.gcc_toolset }}/enable
           echo "PATH=${PATH}" >> "${GITHUB_ENV}"
           echo "LD_LIBRARY_PATH=${LD_LIBRARY_PATH}" >> "${GITHUB_ENV}"
           # vcpkg's compiler probe re-roots the PATH entries through the
