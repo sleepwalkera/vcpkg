@@ -40,8 +40,8 @@ jobs:
             check_disk_space: df -h
             vcpkg_max_concurrency: 2
           - os: ubuntu-24.04
-            deps_name: x64-linux-gcc11
-            gcc_toolset: 11
+            deps_name: x64-linux-gcc15
+            gcc_toolset: 15
             vcpkg_path: /home/runner/mixxx-vcpkg
             vcpkg_bootstrap: ./bootstrap-vcpkg.sh
             vcpkg_triplet: x64-linux
