@@ -1,0 +1,16 @@
+diff --git a/src/common-lib/utilities.cpp b/src/common-lib/utilities.cpp
+--- a/src/common-lib/utilities.cpp
++++ b/src/common-lib/utilities.cpp
+@@ -127,7 +127,11 @@
+ 
+ bool isPidFileSystemSupported() noexcept
+ {
+-#if defined(Q_OS_LINUX)
++    // SYS_pidfd_open only exists in kernel headers >= 5.3. Enterprise builds
++    // such as Rocky 8 ship 4.18 headers, where the enumeration has no such
++    // member and the port fails to compile. The feature is optional here, so
++    // fall back to "not supported" instead of failing the build.
++#if defined(Q_OS_LINUX) && defined(SYS_pidfd_open)
+     static const bool result = []() {
+         int self = int(::syscall(SYS_pidfd_open, ::getpid(), 0));
+         if (self < 0)

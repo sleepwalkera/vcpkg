@@ -3,6 +3,7 @@ include("${SCRIPT_PATH}/qt_install_submodule.cmake")
 
 set(${PORT}_PATCHES
         wrapper-fixes.patch
+        pidfd-rocky8.patch
     )
 
 set(TOOL_NAMES appman

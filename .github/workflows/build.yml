@@ -52,34 +52,6 @@ jobs:
                 - "/:/host"
             check_disk_space: df -h
             vcpkg_max_concurrency: 2
-          - os: ubuntu-24.04
-            deps_name: x64-linux-gcc10
-            gcc_toolset: 10
-            vcpkg_path: /home/runner/mixxx-vcpkg
-            vcpkg_bootstrap: ./bootstrap-vcpkg.sh
-            vcpkg_triplet: x64-linux
-            vcpkg_host_triplet: x64-linux
-            container:
-              image: rockylinux:8
-              volumes:
-                - "/:/host"
-            check_disk_space: df -h
-            vcpkg_max_concurrency: 2
-          # Only for the toolset question on the PR, not for the minimum: does
-          # the toolset Joerg asks for build the same manifest at all?
-          - os: ubuntu-24.04
-            deps_name: x64-linux-gcc15
-            gcc_toolset: 15
-            vcpkg_path: /home/runner/mixxx-vcpkg
-            vcpkg_bootstrap: ./bootstrap-vcpkg.sh
-            vcpkg_triplet: x64-linux
-            vcpkg_host_triplet: x64-linux
-            container:
-              image: rockylinux:8
-              volumes:
-                - "/:/host"
-            check_disk_space: df -h
-            vcpkg_max_concurrency: 2
     env:
       VCPKG_DEFAULT_TRIPLET: ${{ matrix.vcpkg_triplet }}
       VCPKG_DEFAULT_HOST_TRIPLET: ${{ matrix.vcpkg_host_triplet }}
