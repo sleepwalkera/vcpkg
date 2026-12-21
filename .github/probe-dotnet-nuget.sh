@@ -131,12 +131,19 @@ if [ "${INTEROP:-0}" = "1" ]; then
     sed -n '1,5p' "${tmp}/nuget-help.txt"
 
     echo "== Mono installs dotnet-created nupkg =="
-    mono "$nuget_exe" install "$pkg_id" \
-        -Version "$version" \
+    packages_config="${tmp}/packages.config"
+    cat > "$packages_config" <<EOF
+<?xml version="1.0" encoding="utf-8"?>
+<packages>
+  <package id="${pkg_id}" version="${version}" />
+</packages>
+EOF
+    mono "$nuget_exe" install "$packages_config" \
         -Source "$feed" \
         -ConfigFile "$config" \
         -OutputDirectory "${tmp}/mono-install" \
         -ExcludeVersion \
+        -PreRelease \
         -PackageSaveMode nupkg \
         -DirectDownload \
         -NoHttpCache \
