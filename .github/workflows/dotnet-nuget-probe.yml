@@ -1,0 +1,35 @@
+name: dotnet NuGet probe
+
+on:
+  push:
+    branches:
+      - exp-dotnet-nuget-probe
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            interop: 1
+          - os: macos-15-intel
+            interop: 0
+          - os: macos-15
+            interop: 0
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Probe dotnet NuGet behavior
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INTEROP: ${{ matrix.interop }}
+        run: bash .github/probe-dotnet-nuget.sh
