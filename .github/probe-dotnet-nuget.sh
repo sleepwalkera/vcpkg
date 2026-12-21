@@ -3,7 +3,9 @@ set -euo pipefail
 
 owner="${GITHUB_REPOSITORY_OWNER:?GITHUB_REPOSITORY_OWNER is required}"
 feed="https://nuget.pkg.github.com/${owner}/index.json"
-pkg_id="vcpkg-dotnet-probe-${GITHUB_RUN_ID}"
+os_name="$(printf '%s' "${RUNNER_OS:-linux}" | tr '[:upper:]' '[:lower:]')"
+arch_name="$(printf '%s' "${RUNNER_ARCH:-x64}" | tr '[:upper:]' '[:lower:]')"
+pkg_id="vcpkg-dotnet-probe-${GITHUB_RUN_ID}-${os_name}-${arch_name}"
 version="1.0.${GITHUB_RUN_NUMBER}"
 tmp="$(mktemp -d)"
 config="${tmp}/NuGet.Config"
@@ -62,9 +64,12 @@ EOF
 echo "== dotnet environment =="
 dotnet --info
 dotnet --list-sdks
-dotnet package download --help | head -40
-dotnet nuget push --help | head -40
-dotnet pack --help | head -40
+dotnet package download --help > "${tmp}/help-package-download.txt"
+sed -n '1,40p' "${tmp}/help-package-download.txt"
+dotnet nuget push --help > "${tmp}/help-nuget-push.txt"
+sed -n '1,40p' "${tmp}/help-nuget-push.txt"
+dotnet pack --help > "${tmp}/help-pack.txt"
+sed -n '1,40p' "${tmp}/help-pack.txt"
 
 echo "== dotnet package download from nuget.org =="
 dotnet package download Newtonsoft.Json@13.0.3 \
@@ -105,7 +110,7 @@ PY
 echo "== dotnet nuget push =="
 dotnet nuget push "$nupkg" \
     --source "$feed" \
-    --api-key "$GITHUB_TOKEN" \
+    --configfile "$config" \
     --skip-duplicate \
     --no-symbols
 
@@ -122,7 +127,8 @@ if [ "${INTEROP:-0}" = "1" ]; then
     sudo apt-get install -y mono-complete
     nuget_exe="${tmp}/nuget.exe"
     curl -fsSL -o "$nuget_exe" https://dist.nuget.org/win-x86-commandline/v8.0.0/nuget.exe
-    mono "$nuget_exe" help -ForceEnglishOutput | head -5
+    mono "$nuget_exe" help -ForceEnglishOutput > "${tmp}/nuget-help.txt"
+    sed -n '1,5p' "${tmp}/nuget-help.txt"
 
     echo "== Mono installs dotnet-created nupkg =="
     mono "$nuget_exe" install "$pkg_id" \
