@@ -222,8 +222,11 @@ jobs:
             nasm \
             pkg-config \
             python3-jinja2
-          # Install NuGet 8.0.0 as a Mono assembly at the PATH name vcpkg looks up.
-          sudo curl -fL -o /usr/local/bin/nuget https://dist.nuget.org/win-x86-commandline/v8.0.0/nuget.exe
+          # Install NuGet as a raw assembly in /usr/local/bin (earlier in PATH).
+          # arm64 runner image sets VCPKG_FORCE_SYSTEM_BINARIES=1, so vcpkg takes
+          # /usr/bin/nuget (a wrapper from mono-complete) from PATH instead of
+          # downloading it, which fails when vcpkg runs `mono nuget`.
+          sudo curl -fL -o /usr/local/bin/nuget https://dist.nuget.org/win-x86-commandline/v8.0.1/nuget.exe
           sudo chmod +x /usr/local/bin/nuget
           echo "VCPKG_MAX_CONCURRENCY=3" >> "${GITHUB_ENV}"
 
@@ -235,15 +238,11 @@ jobs:
       if: github.event_name == 'push' && github.repository_owner == 'mixxxdj'
       shell: bash
       run: |
-        if [ "$RUNNER_OS" = "Linux" ]; then
-          NUGET="mono /usr/local/bin/nuget"
+        NUGET_EXE=$(./vcpkg fetch nuget | tail -n 1)
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          NUGET="$NUGET_EXE"
         else
-          NUGET_EXE=$(./vcpkg fetch nuget | tail -n 1)
-          if [ "$RUNNER_OS" = "Windows" ] || [[ "$NUGET_EXE" != *.exe ]]; then
-            NUGET="$NUGET_EXE"
-          else
-            NUGET="mono $NUGET_EXE"
-          fi
+          NUGET="mono $NUGET_EXE"
         fi
         $NUGET sources add -Name "mixxx-github-packages" -Source "https://nuget.pkg.github.com/mixxxdj/index.json" -UserName "${{ github.repository_owner }}" -Password "${{ secrets.GITHUB_TOKEN }}" -StorePasswordInClearText
         $NUGET setapikey "${{ secrets.GITHUB_TOKEN }}" -Source "mixxx-github-packages"
@@ -254,15 +253,11 @@ jobs:
       if: github.event_name == 'pull_request' || github.repository_owner != 'mixxxdj'
       shell: bash
       run: |
-        if [ "$RUNNER_OS" = "Linux" ]; then
-          NUGET="mono /usr/local/bin/nuget"
+        NUGET_EXE=$(./vcpkg fetch nuget | tail -n 1)
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          NUGET="$NUGET_EXE"
         else
-          NUGET_EXE=$(./vcpkg fetch nuget | tail -n 1)
-          if [ "$RUNNER_OS" = "Windows" ] || [[ "$NUGET_EXE" != *.exe ]]; then
-            NUGET="$NUGET_EXE"
-          else
-            NUGET="mono $NUGET_EXE"
-          fi
+          NUGET="mono $NUGET_EXE"
         fi
         $NUGET sources add -Name "mixxx-github-packages" -Source "https://nuget.pkg.github.com/mixxxdj/index.json" -UserName "${{ github.repository_owner }}" -Password "${{ secrets.GITHUB_TOKEN }}" -StorePasswordInClearText
         $NUGET setapikey "${{ secrets.GITHUB_TOKEN }}" -Source "mixxx-github-packages"
