@@ -1,0 +1,7 @@
+name: Probe only macos-15
+on: push
+jobs:
+  macos-15:
+    runs-on: macos-15
+    steps:
+      - run: uname -m && sw_vers
