@@ -18,5 +18,7 @@ set(VCPKG_OSX_ARCHITECTURES x86_64)
 set(VCPKG_OSX_DEPLOYMENT_TARGET 13.3)
 
 # All Apple computer supported by macOS 11, have processors with AVX instruction set
-set(VCPKG_C_FLAGS "${VCPKG_C_FLAGS} -mavx")
-set(VCPKG_CXX_FLAGS "${VCPKG_CXX_FLAGS} -mavx")
+# [TEMP test] pass -arch explicitly so libpng's genout.cmake compiles for x86_64
+# when this triplet is built on an arm64 host.
+set(VCPKG_C_FLAGS "${VCPKG_C_FLAGS} -arch x86_64 -mavx")
+set(VCPKG_CXX_FLAGS "${VCPKG_CXX_FLAGS} -arch x86_64 -mavx")
