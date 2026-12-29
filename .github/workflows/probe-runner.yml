@@ -1,0 +1,11 @@
+name: Probe runner
+on: push
+jobs:
+  macos-15:
+    runs-on: macos-15
+    steps:
+      - run: uname -m && sw_vers
+  macos-15-intel:
+    runs-on: macos-15-intel
+    steps:
+      - run: uname -m && sw_vers
