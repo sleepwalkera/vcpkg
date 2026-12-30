@@ -258,29 +258,16 @@ jobs:
       run: ${{ matrix.check_disk_space }}
 
     - name: Build packages
-      # [TEMP probe] classic-mode install of just libpng:x64-osx, outside the
-      # manifest root, to verify cross-compiling on the arm64 runner
+      # [TEMP test] full x64-osx buildenv on the macos-15 arm64 runner
+      run: ./vcpkg install --vcpkg-root=${{ matrix.vcpkg_path }} --clean-after-build --recurse --feature-flags="-compilertracking,manifests,registries,versions" --x-abi-tools-use-exact-versions
+      working-directory: ${{ matrix.vcpkg_path }}
+
+    - name: "[x64-osx] Verify libpng architecture"
       working-directory: ${{ matrix.vcpkg_path }}
       run: |
-        probe="$RUNNER_TEMP/x64-osx-probe"
-        mkdir -p "$probe"
-        cd "$probe"
-        "${{ matrix.vcpkg_path }}/vcpkg" install libpng:x64-osx \
-          --vcpkg-root="${{ matrix.vcpkg_path }}" \
-          --triplet x64-osx \
-          --overlay-triplets="${{ matrix.vcpkg_path }}/overlay/triplets" \
-          --overlay-ports="${{ matrix.vcpkg_path }}/overlay/ports" \
-          --x-install-root="$probe/vcpkg_installed" \
-          --clean-after-build \
-          --feature-flags="-compilertracking,manifests,registries,versions" \
-          --x-abi-tools-use-exact-versions
-
-    - name: "[x64-osx probe] Verify library architecture"
-      run: |
-        probe="$RUNNER_TEMP/x64-osx-probe"
-        ls -l "$probe/vcpkg_installed/x64-osx/lib/"
-        for f in "$probe/vcpkg_installed/x64-osx/lib/"libpng*.a; do
-          lipo -info "$f"
+        ls -l vcpkg_installed/x64-osx/lib/libpng* || true
+        for f in vcpkg_installed/x64-osx/lib/libpng*.a; do
+          [ -e "$f" ] && lipo -info "$f"
         done
 
 
