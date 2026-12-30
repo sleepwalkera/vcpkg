@@ -15,20 +15,19 @@ jobs:
       fail-fast: false
       matrix:
         # [TEMP probe] only x64-osx to verify cross-compiling on the arm64 runner
+        # uses the xcode-27 (macOS 27 arm64) image while macos-15 arm64 capacity is short
         include:
-          - os: macos-15
+          - os: xcode-27
             deps_name: x64-osx
             vcpkg_path: /Users/runner/mixxx-vcpkg
             vcpkg_bootstrap: ./bootstrap-vcpkg.sh
             vcpkg_triplet: x64-osx
             vcpkg_host_triplet: x64-osx
-            developer_dir: /Applications/Xcode_16.4.app/Contents/Developer
             check_disk_space: df -h
     env:
       VCPKG_DEFAULT_TRIPLET: ${{ matrix.vcpkg_triplet }}
       VCPKG_DEFAULT_HOST_TRIPLET: ${{ matrix.vcpkg_host_triplet }}
       DEPS_BASE_NAME: mixxx-deps
-      DEVELOPER_DIR: ${{ matrix.developer_dir }}
       MIXXX_VERSION: 2.7
     name: ${{ matrix.deps_name }}
     runs-on: ${{ matrix.os }}
@@ -127,7 +126,7 @@ jobs:
       run: |
           sudo port install automake nasm autoconf autoconf-archive libtool pkgconf
           sudo port -Nb install mono
-          sudo xcode-select --switch "$DEVELOPER_DIR"
+          sudo xcode-select --switch "${DEVELOPER_DIR:-$(xcode-select -p)}"
           xcrun --show-sdk-version
 
           # MacPorts prefixes m4 and libtool with "g" to avoid shadowing the tools
