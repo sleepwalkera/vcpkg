@@ -21,7 +21,7 @@ jobs:
             vcpkg_path: /Users/runner/mixxx-vcpkg
             vcpkg_bootstrap: ./bootstrap-vcpkg.sh
             vcpkg_triplet: x64-osx
-            vcpkg_host_triplet: x64-osx
+            vcpkg_host_triplet: arm64-osx
             developer_dir: /Applications/Xcode_16.4.app/Contents/Developer
             check_disk_space: df -h
     env:
@@ -258,7 +258,7 @@ jobs:
       run: ${{ matrix.check_disk_space }}
 
     - name: Build packages
-      # [TEMP test] full x64-osx buildenv on the macos-15 arm64 runner
+      # [TEMP test] full x64-osx buildenv on the macos-15 arm64 runner, arm64 host tools
       run: ./vcpkg install --vcpkg-root=${{ matrix.vcpkg_path }} --clean-after-build --recurse --feature-flags="-compilertracking,manifests,registries,versions" --x-abi-tools-use-exact-versions
       working-directory: ${{ matrix.vcpkg_path }}
 
