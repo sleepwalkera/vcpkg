@@ -76,6 +76,8 @@ jobs:
       DEVELOPER_DIR: ${{ matrix.developer_dir }}
       MIXXX_VERSION: 2.7
     name: ${{ matrix.deps_name }}
+    # [TEMP probe] only run x64-osx to verify cross-compiling on the arm64 runner
+    if: matrix.deps_name == 'x64-osx'
     runs-on: ${{ matrix.os }}
     steps:
     - name: Check out git repository
@@ -303,8 +305,18 @@ jobs:
       run: ${{ matrix.check_disk_space }}
 
     - name: Build packages
-      run: ./vcpkg install --vcpkg-root=${{ matrix.vcpkg_path }} --clean-after-build --recurse --feature-flags="-compilertracking,manifests,registries,versions" --x-abi-tools-use-exact-versions
+      # [TEMP probe] minimal set instead of the full buildenv to verify libpng builds
+      # for x86_64 on the arm64 runner
+      run: ./vcpkg install libpng:x64-osx --vcpkg-root=${{ matrix.vcpkg_path }} --clean-after-build --recurse --feature-flags="-compilertracking,manifests,registries,versions" --x-abi-tools-use-exact-versions
       working-directory: ${{ matrix.vcpkg_path }}
+
+    - name: "[x64-osx probe] Verify library architecture"
+      working-directory: ${{ matrix.vcpkg_path }}
+      run: |
+        ls -l vcpkg_installed/x64-osx/lib/
+        for f in vcpkg_installed/x64-osx/lib/libpng*.a; do
+          lipo -info "$f"
+        done
 
 
     # The buildenvs are built on the ubuntu-22.04 floor the AppImage jobs rely
