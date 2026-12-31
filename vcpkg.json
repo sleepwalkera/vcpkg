@@ -98,6 +98,13 @@
     "portmidi",
     "protobuf",
     "pthreads",
+    {
+      "name": "qtbase",
+      "host": true,
+      "features": [
+        "shared-mime-info"
+      ]
+    },
     "rubberband",
     "soundtouch",
     "taglib",
